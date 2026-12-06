@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-base: #0B0D12;
+  --bg-surface: #12151C;
+  --bg-elevated: #181C25;
+  --border-subtle: #242936;
+  --border-strong: #333A4A;
+  --text-primary: #E8EAF0;
+  --text-secondary: #A3AABB;
+  --text-muted: #6F7789;
+  --accent: #7C5CFF;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
