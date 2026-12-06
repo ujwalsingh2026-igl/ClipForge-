@@ -85,8 +85,11 @@ class GeminiAdapter(LLMProviderAdapter):
             raise GatewayUnavailableError("GEMINI_API_KEY is not configured.")
         t0 = time.perf_counter()
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        schema_hint = json.dumps(schema_json, separators=(",", ":"))
         body = {
-            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "systemInstruction": {
+                "parts": [{"text": f"{system_prompt}\n\nReturn ONLY a single valid JSON object matching this JSON Schema (no extra keys):\n{schema_hint}"}]
+            },
             "contents": [{"role": "user", "parts": [{"text": user_payload}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
@@ -97,7 +100,8 @@ class GeminiAdapter(LLMProviderAdapter):
             resp = await client.post(url, params={"key": self.api_key}, json=body)
             resp.raise_for_status()
             data = resp.json()
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        parts = data["candidates"][0]["content"]["parts"]
+        text = next((p["text"] for p in reversed(parts) if "text" in p and not p.get("thought")), "")
         usage = data.get("usageMetadata", {})
         return GatewayRawResponse(
             text=text,
