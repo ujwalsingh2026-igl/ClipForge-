@@ -1,6 +1,7 @@
 """0002 Agentic Orchestration, AI Gateway, Cost Governance, QC, and Publish Gate Hardening."""
 
 from alembic import op
+import sqlalchemy as sa
 
 revision = "0002_agentic_platform"
 down_revision = "0001_initial_core"
@@ -34,6 +35,17 @@ def upgrade() -> None:
     Base.metadata.create_all(bind=bind, tables=tables, checkfirst=True)
 
     if bind.dialect.name == "postgresql":
+        op.execute(
+            """
+            DO $$ BEGIN
+              IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_jobs_workflow') THEN
+                ALTER TABLE processing_jobs
+                  ADD CONSTRAINT fk_jobs_workflow
+                  FOREIGN KEY (workflow_id) REFERENCES workflow_executions(id) ON DELETE SET NULL;
+              END IF;
+            END $$;
+            """
+        )
         # Material change to generated_clips automatically revokes existing approvals
         op.execute(
             """
@@ -92,6 +104,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     bind = op.get_bind()
     if bind.dialect.name == "postgresql":
+        op.execute("ALTER TABLE processing_jobs DROP CONSTRAINT IF EXISTS fk_jobs_workflow;")
         op.execute("DROP TRIGGER IF EXISTS trg_publish_gate ON publish_jobs;")
         op.execute("DROP FUNCTION IF EXISTS enforce_publish_approval();")
         op.execute("DROP TRIGGER IF EXISTS trg_clip_change_invalidates_approval ON generated_clips;")

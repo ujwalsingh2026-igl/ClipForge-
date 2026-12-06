@@ -235,9 +235,7 @@ class ProcessingJob(Base):
         String(36), ForeignKey("generated_clips.id", ondelete="CASCADE")
     )
     parent_job_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("processing_jobs.id"))
-    workflow_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("workflow_executions.id", ondelete="SET NULL"), index=True
-    )
+    workflow_id: Mapped[str | None] = mapped_column(String(36), index=True)
     agent_task_id: Mapped[str | None] = mapped_column(String(36))
     type: Mapped[str] = mapped_column(String(20), nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="queued", nullable=False)
