@@ -1,0 +1,22 @@
+flowchart TD
+  A["Login / Register"] --> B["Dashboard"]
+  B --> C["Upload or Authorized Import + Rights Attestation"]
+  C --> D{"Validation OK?"}
+  D -- no --> D1["Show error, retry"] --> C
+  D -- yes --> E["Configure Workflow Mode + AI Budget Cap"]
+  E --> F["Deterministic ASR + CV Workers"]
+  F --> G["LangGraph Multi-Agent Production Loop"]
+  G --> H{"Budget / Cancel / Fatal?"}
+  H -- paused_budget --> H1["Notify: Top up Budget or Finish Classic"] --> G
+  H -- no_clips --> H2["Notify: Adjust Settings"] --> B
+  H -- ok --> I["Deterministic Render + QC Agent Loop (max 2)"]
+  I --> J["Human Review Dashboard (QC Report + Score)"]
+  J --> K{"Human Decision"}
+  K -- reject --> K1["Store reason -> Learning Agent"] --> J
+  K -- revise --> L["Editing Workspace / Agent Revise -> Re-render"] --> I
+  K -- approve --> M["Export Profiles + Platform Opt Metadata"]
+  M --> N{"Publish?"}
+  N -- download --> O["Download ZIP + Metadata"]
+  N -- publish --> P["Publishing Approval Center (Human + Hash + Destination)"]
+  P --> Q["worker-publish + publishing_attempts"]
+  Q --> R["Published Library + Analytics -> Learning Agent"]

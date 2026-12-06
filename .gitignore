@@ -1,0 +1,57 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# Local databases & runtime storage
+*.db
+*.sqlite
+*.sqlite3
+storage/
+media/
+uploads/
+exports/
+models_cache/
+tmp/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Older duplicate documentation zips (keep v1.1.0 baseline zip if desired, ignore duplicates)
+ClipForge_Documentation (1).zip
+ClipForge_Documentation (2).zip
+ClipForge_Documentation (3).zip
+ClipForge_Documentation.zip

@@ -1,0 +1,21 @@
+flowchart TD
+  V["Source Video"] --> X["Deterministic Pre-Process: ffprobe + 480p Proxy + 16kHz WAV"]
+  X --> A1["Silero VAD + Silence"]
+  X --> A2["faster-whisper Words + Language"]
+  X --> A3["Audio Energy / Laughter / Pitch"]
+  X --> V1["PySceneDetect Adaptive Scenes"]
+  X --> V2["MediaPipe / OpenCV Face + Mouth Motion"]
+  A1 --> S["Speaker Heuristic / Diarization"]
+  V2 --> S
+  A2 --> C1["Deterministic Text Pre-Tags + Windowing"]
+  A3 --> F["Feature Store per Window"]
+  V1 --> F
+  S --> F
+  C1 --> F
+  F --> PRE["8-Component Heuristic Pre-Score"]
+  PRE --> CA["Content Analysis Agent (Cloud AI Gateway: tier_balanced)"]
+  PRE -.->|"Cloud AI disabled / budget pause"| CL["Classic Heuristic Fallback"]
+  CA --> HD["Highlight Discovery Agent + Deterministic NMS & Boundaries"]
+  CL --> HD
+  HD --> ST["Storytelling Agent (Cloud AI Gateway: tier_reasoning)"]
+  ST --> OUT["Narrative-Backed Candidates -> Editing Director"]

@@ -1,0 +1,33 @@
+stateDiagram-v2
+  [*] --> initialize_workflow: User creates workflow + budget_policy
+  initialize_workflow --> dispatch_asr_cv: Persist checkpoint + idempotency key
+  dispatch_asr_cv --> content_analysis: Deterministic faster-whisper + OpenCV/MediaPipe done
+  dispatch_asr_cv --> paused_budget: Cancel or fatal media error
+
+  content_analysis --> highlight_discovery: ContentAnalysisOutput validated
+  highlight_discovery --> storytelling: Non-overlapping candidates persisted
+  highlight_discovery --> safe_exit: Zero highlights found
+
+  storytelling --> editing_director: Narrative beats & micro-trims validated
+  editing_director --> caption_audio: Render Plan (EDL v2) passes PlanValidator
+  caption_audio --> dispatch_render: ASS + audio mix plan validated
+
+  dispatch_render --> quality_control: Sandboxed FFmpeg render complete
+  quality_control --> platform_optimization: QC pass
+  quality_control --> editing_director: QC revise_editing (attempt < 2)
+  quality_control --> caption_audio: QC revise_captions_audio (attempt < 2)
+  quality_control --> platform_optimization: Max QC retries hit -> flag manual_review
+
+  platform_optimization --> await_human_approval: Metadata & eligibility ready
+  await_human_approval --> learning_feedback: Human approves or rejects
+  await_human_approval --> editing_director: Human requests revision
+
+  content_analysis --> paused_budget: Budget exhausted (80% warn / 100% pause)
+  storytelling --> paused_budget: Budget exhausted
+  editing_director --> paused_budget: Budget exhausted
+  paused_budget --> content_analysis: User resumes with budget top-up
+  paused_budget --> classic_fallback: User switches to zero-LLM classic mode
+  classic_fallback --> await_human_approval
+
+  learning_feedback --> [*]: Proposals saved as draft (requires human admin activation)
+  safe_exit --> [*]

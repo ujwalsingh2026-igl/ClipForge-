@@ -1,0 +1,27 @@
+flowchart LR
+  U["Browser React + TS SPA"] -->|HTTPS| P["Caddy Reverse Proxy"]
+  P --> API["FastAPI Control Plane"]
+  API --> ORCH["LangGraph Orchestrator"]
+  ORCH --> REG["Tool Registry & Permission Guard"]
+  ORCH --> GW["AI API Gateway (Multi-Provider)"]
+  GW --> CLOUD["Cloud AI Providers (HTTPS Egress)"]
+  API --> DB[(PostgreSQL 16)]
+  ORCH --> DB
+  API --> R[(Redis 7)]
+  GW --> R
+  R --> WA["worker-agent (LangGraph Steps)"]
+  R --> W1["worker-asr (faster-whisper - No Egress)"]
+  R --> W2["worker-analysis (OpenCV/MediaPipe - No Egress)"]
+  R --> W3["worker-render (Sandboxed FFmpeg - No Egress)"]
+  R --> W4["worker-publish (Human Gate Enforced)"]
+  W1 --> FS[("StorageBackend: Local FS / S3")]
+  W2 --> FS
+  W3 --> FS
+  W1 --> DB
+  W2 --> DB
+  W3 --> DB
+  W4 --> GATE["DB Publish Gate (Human + Hash + Destination)"]
+  GATE --> DB
+  W4 --> EXT["YouTube / Instagram / TikTok Official APIs"]
+  API --> SMTP["SMTP Relay"]
+  API --> LOG["Structured Logs / Usage Monitor"]
