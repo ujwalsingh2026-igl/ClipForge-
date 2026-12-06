@@ -1,0 +1,165 @@
+services:
+  proxy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - frontnet
+    depends_on:
+      - api
+      - frontend
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../infra/Dockerfile.frontend
+    restart: unless-stopped
+    networks:
+      - frontnet
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
+      - DATABASE_SYNC_URL=postgresql+psycopg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - CELERY_TASK_ALWAYS_EAGER=false
+    volumes:
+      - media_data:/app/storage
+    networks:
+      - frontnet
+      - backnet
+      - ai_egress
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-agent:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "agent", "-l", "INFO", "--concurrency=2"]
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    volumes:
+      - media_data:/app/storage
+    networks:
+      - backnet
+      - ai_egress
+    depends_on:
+      - db
+      - redis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-media:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "ingest,asr,analysis,render,default", "-l", "INFO", "--concurrency=2"]
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    volumes:
+      - media_data:/app/storage
+    networks:
+      - backnet # NO internet egress for FFmpeg/ASR/CV sandboxing
+    depends_on:
+      - db
+      - redis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  worker-publish:
+    build:
+      context: ../backend
+      dockerfile: ../infra/Dockerfile.backend
+    command: ["celery", "-A", "app.workers.celery_app", "worker", "-Q", "publish", "-l", "INFO", "--concurrency=1"]
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    volumes:
+      - media_data:/app/storage
+    networks:
+      - backnet
+      - publish_egress
+    depends_on:
+      - db
+      - redis
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: clipforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clipforge}
+      POSTGRES_DB: clipforge
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clipforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+networks:
+  frontnet:
+    driver: bridge
+  backnet:
+    driver: bridge
+    internal: true
+  ai_egress:
+    driver: bridge
+  publish_egress:
+    driver: bridge
+
+volumes:
+  pg_data:
+  redis_data:
+  media_data:
+  caddy_data:
+  caddy_config:
