@@ -1,13 +1,16 @@
 const API_BASE = "/api/v1";
 
-let accessToken: string | null = localStorage.getItem("cf_access_token");
+let accessToken: string | null =
+  typeof localStorage !== "undefined" ? localStorage.getItem("cf_access_token") : null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
-  if (token) {
-    localStorage.setItem("cf_access_token", token);
-  } else {
-    localStorage.removeItem("cf_access_token");
+  if (typeof localStorage !== "undefined") {
+    if (token) {
+      localStorage.setItem("cf_access_token", token);
+    } else {
+      localStorage.removeItem("cf_access_token");
+    }
   }
 }
 

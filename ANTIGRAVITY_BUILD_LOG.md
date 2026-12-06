@@ -47,8 +47,10 @@
 
 ---
 
-## 3. Test & Build Verification Results
-- **Alembic Migrations:** `upgrade head -> downgrade base -> upgrade head` passed cleanly on SQLite (`0001_initial_core` + `0002_agentic_platform`). *(Live PostgreSQL 16 trigger execution requires a running PostgreSQL 16 instance, e.g., via Docker Compose.)*
-- **Backend Tests (`pytest -p no:langsmith -v`):** **10 passed, 0 failed** in 24.76s (`test_stage1_foundation.py` + `test_agentic_platform.py`), covering auth/RBAC/cross-org 404, chunked upload + magic bytes + SSRF guard, full LangGraph workflow + idempotency + checkpoints + usage, budget exhaustion safe pause + classic resume, provider failure fallback + cancellation, human-only destination-bound approval + stale hash + revision invalidation, Tool Registry negative boundaries, bounded QC revision loop, deterministic NMS, and `PlanValidator` WCAG/license checks.
-- **Frontend TypeScript (`tsc -b`):** Passed with exit code 0 (zero type errors).
-- **Frontend `vitest` / `vite build`:** Blocked on this Windows host by Windows Application Control policy (`rollup.win32-x64-msvc.node` / `esbuild.exe` blocked from execution); target build runs inside Linux container `infra/Dockerfile.frontend`.
+## 3. Test & Build Verification Results (Docker + Linux Verified)
+- **Docker Compose Stack (`infra/docker-compose.yml`):** All 8 services built and running (`proxy` Caddy, `frontend` Nginx/React, `api` FastAPI, `worker-agent`, `worker-media`, `worker-publish`, `db` PostgreSQL 16 healthy, `redis` 7 AOF healthy).
+- **Live PostgreSQL 16 Migrations & Triggers:** `alembic upgrade head` (`0001_initial_core` + `0002_agentic_platform`) executed cleanly on PostgreSQL 16; verified `trg_audit_immutable`, `trg_clip_change_invalidates_approval`, and `trg_publish_gate` active via `pg_trigger`.
+- **Backend Tests (`pytest -v` inside `api` container):** **10 passed, 0 failed** in 20.07s (`test_stage1_foundation.py` + `test_agentic_platform.py`).
+- **Frontend Build & Tests (`tsc -b && vite build` + `vitest run` inside Node 22 container):** **2 passed, 0 failed** (`src/App.test.tsx`); production bundle built (`1577` modules).
+- **Live End-to-End Smoke Test (Caddy -> FastAPI -> PostgreSQL 16 -> FFmpeg):** Generated synthetic 16s H.264/AAC video, chunk-uploaded, executed workflow, rendered real `1080x1920` clip (`degraded: False`), recorded human review approval, and generated downloadable YouTube Shorts ZIP (`status: ready`).
+- **Cloud AI Live API Note:** `.env` has no external Cloud AI API keys configured yet (`GEMINI_API_KEY` / `OPENAI_API_KEY` blank), so live container runs currently execute deterministic fallback unless keys are added to `.env`.

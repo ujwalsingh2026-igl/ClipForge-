@@ -1,12 +1,22 @@
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+asyncpg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
+  DATABASE_SYNC_URL: postgresql+psycopg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  CELERY_TASK_ALWAYS_EAGER: "false"
+  LOCAL_STORAGE_ROOT: /app/storage
+
 services:
   proxy:
-    image: caddy:2.8-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
     restart: unless-stopped
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     networks:
@@ -27,16 +37,14 @@ services:
     build:
       context: ../backend
       dockerfile: ../infra/Dockerfile.backend
+    command: ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     restart: unless-stopped
+    ports:
+      - "8000:8000"
     env_file:
       - ../.env
     environment:
-      - DATABASE_URL=postgresql+asyncpg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
-      - DATABASE_SYNC_URL=postgresql+psycopg://clipforge:${POSTGRES_PASSWORD:-clipforge}@db:5432/clipforge
-      - REDIS_URL=redis://redis:6379/0
-      - CELERY_BROKER_URL=redis://redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://redis:6379/2
-      - CELERY_TASK_ALWAYS_EAGER=false
+      <<: *backend-env
     volumes:
       - media_data:/app/storage
     networks:
@@ -61,14 +69,18 @@ services:
     restart: unless-stopped
     env_file:
       - ../.env
+    environment:
+      <<: *backend-env
     volumes:
       - media_data:/app/storage
     networks:
       - backnet
       - ai_egress
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -82,13 +94,17 @@ services:
     restart: unless-stopped
     env_file:
       - ../.env
+    environment:
+      <<: *backend-env
     volumes:
       - media_data:/app/storage
     networks:
       - backnet # NO internet egress for FFmpeg/ASR/CV sandboxing
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -102,14 +118,18 @@ services:
     restart: unless-stopped
     env_file:
       - ../.env
+    environment:
+      <<: *backend-env
     volumes:
       - media_data:/app/storage
     networks:
       - backnet
       - publish_egress
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     security_opt:
       - no-new-privileges:true
     cap_drop:
