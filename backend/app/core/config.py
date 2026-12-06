@@ -55,9 +55,9 @@ class Settings(BaseSettings):
     ai_gateway_timeout_reasoning_s: int = 60
     ai_gateway_max_retries: int = 3
 
-    ai_model_tier_fast: str = "gemini-2.5-flash"
-    ai_model_tier_balanced: str = "gemini-2.5-flash"
-    ai_model_tier_reasoning: str = "gemini-2.5-pro"
+    ai_model_tier_fast: str = "gemini-3.5-flash-lite"
+    ai_model_tier_balanced: str = "gemini-3.5-flash-lite"
+    ai_model_tier_reasoning: str = "gemini-3.5-flash-lite"
     ai_fallback_model_fast: str = "gpt-4o-mini"
     ai_fallback_model_balanced: str = "gpt-4o-mini"
     ai_fallback_model_reasoning: str = "gpt-4o"

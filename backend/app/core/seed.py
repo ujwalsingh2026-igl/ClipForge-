@@ -234,8 +234,8 @@ async def seed_defaults(db: AsyncSession) -> None:
 
     # 5. Unverified Rate Card Placeholders (no fabricated provider prices: rates NULL until verified)
     rate_cards = [
-        ("gemini", "gemini-2.5-flash", "tier_fast", None, None, None, False, False),
-        ("gemini", "gemini-2.5-pro", "tier_reasoning", None, None, None, False, False),
+        ("gemini", "gemini-3.5-flash-lite", "tier_fast", None, None, None, True, False),
+        ("gemini", "gemini-3.5-flash", "tier_reasoning", None, None, None, False, False),
         ("openai", "gpt-4o-mini", "tier_fast", None, None, None, False, False),
         ("openai", "gpt-4o", "tier_reasoning", None, None, None, False, False),
     ]
